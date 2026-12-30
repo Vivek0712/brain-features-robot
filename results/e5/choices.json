@@ -1,0 +1,86 @@
+{
+ "tribe": {
+  "chosen": "white",
+  "right_standardised": 1444,
+  "right_white": 1472,
+  "of": 1500,
+  "C_white": 0.01
+ },
+ "vjepa": {
+  "chosen": "standardised",
+  "right_standardised": 1485,
+  "right_white": 1456,
+  "of": 1500,
+  "C_white": 0.0001
+ },
+ "random0": {
+  "chosen": "white",
+  "right_standardised": 1470,
+  "right_white": 1483,
+  "of": 1500,
+  "C_white": 0.0001
+ },
+ "random1": {
+  "chosen": "white",
+  "right_standardised": 1465,
+  "right_white": 1473,
+  "of": 1500,
+  "C_white": 0.001
+ },
+ "random2": {
+  "chosen": "white",
+  "right_standardised": 1465,
+  "right_white": 1478,
+  "of": 1500,
+  "C_white": 0.0001
+ },
+ "random3": {
+  "chosen": "white",
+  "right_standardised": 1466,
+  "right_white": 1482,
+  "of": 1500,
+  "C_white": 0.0001
+ },
+ "random4": {
+  "chosen": "white",
+  "right_standardised": 1467,
+  "right_white": 1478,
+  "of": 1500,
+  "C_white": 0.0001
+ },
+ "random5": {
+  "chosen": "white",
+  "right_standardised": 1456,
+  "right_white": 1477,
+  "of": 1500,
+  "C_white": 0.0001
+ },
+ "random6": {
+  "chosen": "white",
+  "right_standardised": 1463,
+  "right_white": 1475,
+  "of": 1500,
+  "C_white": 0.0001
+ },
+ "random7": {
+  "chosen": "white",
+  "right_standardised": 1476,
+  "right_white": 1477,
+  "of": 1500,
+  "C_white": 0.0001
+ },
+ "random8": {
+  "chosen": "white",
+  "right_standardised": 1464,
+  "right_white": 1475,
+  "of": 1500,
+  "C_white": 0.001
+ },
+ "random9": {
+  "chosen": "white",
+  "right_standardised": 1468,
+  "right_white": 1479,
+  "of": 1500,
+  "C_white": 0.0001
+ }
+}
