@@ -1,0 +1,70 @@
+{
+ "rooms": [
+  {
+   "room": "ball 40000",
+   "same_jpeg": false,
+   "picture_mean_abs": 3.419
+  },
+  {
+   "room": "ball 40001",
+   "same_jpeg": false,
+   "picture_mean_abs": 0.79
+  },
+  {
+   "room": "toy 40000",
+   "same_jpeg": false,
+   "picture_mean_abs": 4.104
+  },
+  {
+   "room": "toy 40001",
+   "same_jpeg": false,
+   "picture_mean_abs": 3.049
+  },
+  {
+   "room": "wall 40000",
+   "same_jpeg": false,
+   "picture_mean_abs": 1.017
+  },
+  {
+   "room": "wall 40001",
+   "same_jpeg": false,
+   "picture_mean_abs": 0.886
+  },
+  {
+   "room": "duck 40000",
+   "same_jpeg": false,
+   "picture_mean_abs": 5.39
+  },
+  {
+   "room": "duck 40001",
+   "same_jpeg": false,
+   "picture_mean_abs": 1.84
+  },
+  {
+   "room": "clear 40000",
+   "same_jpeg": false,
+   "picture_mean_abs": 4.665
+  },
+  {
+   "room": "clear 40001",
+   "same_jpeg": false,
+   "picture_mean_abs": 3.111
+  }
+ ],
+ "vjepa": {
+  "standardised_rms_difference": 0.11397493630647659,
+  "as_share_of_the_spread_between_rooms": 0.11325474083423615,
+  "worst_room": 0.16981497406959534,
+  "lowest_correlation": 0.9735776885226668
+ },
+ "tribe": {
+  "standardised_rms_difference": 0.10554449260234833,
+  "as_share_of_the_spread_between_rooms": 0.10743627697229385,
+  "worst_room": 0.17176677286624908,
+  "lowest_correlation": 0.9158859856319241
+ },
+ "seconds": {
+  "render": 0.6228996753692627,
+  "vjepa": 0.3536232312520345
+ }
+}

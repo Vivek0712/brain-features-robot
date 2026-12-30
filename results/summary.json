@@ -1,0 +1,14 @@
+{
+ "rooms": {
+  "devmac": {
+   "rooms": 300,
+   "fell": 0,
+   "outside": 9
+  },
+  "shift": {
+   "rooms": 300,
+   "fell": 0,
+   "outside": 3
+  }
+ }
+}
