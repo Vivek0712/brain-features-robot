@@ -1,0 +1,20 @@
+{
+ "set": "random8",
+ "share_of_variance_around_the_mean": 0.00814919341686163,
+ "raw": {
+  "participation_ratio": 5.333350002290004,
+  "directions_90": 16,
+  "directions_99": 110,
+  "entropy_rank_variance": 11.887249447286095,
+  "entropy_rank_singular": 142.78621145461878,
+  "stable_rank": 2.714335659155561
+ },
+ "standardised": {
+  "participation_ratio": 7.195758980198306,
+  "directions_90": 22,
+  "directions_99": 123,
+  "entropy_rank_variance": 16.134810949180807,
+  "entropy_rank_singular": 157.43405761411432,
+  "stable_rank": 3.4002671307441408
+ }
+}

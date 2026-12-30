@@ -1,0 +1,12 @@
+{
+ "set": "vjepa",
+ "input": "white",
+ "length": "long",
+ "rate": 0.003,
+ "seed": 100,
+ "shift": 0.8133333333333334,
+ "shift_loss": 0.6564450560285655,
+ "dev": 0.9333333333333333,
+ "best_step": 4075,
+ "steps_run": 7075
+}

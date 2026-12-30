@@ -1,0 +1,20 @@
+{
+ "set": "tribe",
+ "share_of_variance_around_the_mean": 0.0004921619258199065,
+ "raw": {
+  "participation_ratio": 2.4177066573077366,
+  "directions_90": 4,
+  "directions_99": 10,
+  "entropy_rank_variance": 3.904469024014204,
+  "entropy_rank_singular": 33.33257483586071,
+  "stable_rank": 1.6172602504224698
+ },
+ "standardised": {
+  "participation_ratio": 4.0654300098431255,
+  "directions_90": 5,
+  "directions_99": 16,
+  "entropy_rank_variance": 6.105147524725238,
+  "entropy_rank_singular": 45.236971245943764,
+  "stable_rank": 2.3520262243611003
+ }
+}

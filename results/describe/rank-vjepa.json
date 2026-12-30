@@ -1,0 +1,20 @@
+{
+ "set": "vjepa",
+ "share_of_variance_around_the_mean": 0.011583127376109718,
+ "raw": {
+  "participation_ratio": 4.976167261324086,
+  "directions_90": 16,
+  "directions_99": 158,
+  "entropy_rank_variance": 11.728009490112631,
+  "entropy_rank_singular": 257.7288914539424,
+  "stable_rank": 2.5544629229813127
+ },
+ "standardised": {
+  "participation_ratio": 6.094556515348866,
+  "directions_90": 32,
+  "directions_99": 278,
+  "entropy_rank_variance": 16.450296585939583,
+  "entropy_rank_singular": 346.43994539317185,
+  "stable_rank": 3.050455082110837
+ }
+}

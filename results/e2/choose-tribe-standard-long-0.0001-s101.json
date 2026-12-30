@@ -1,0 +1,12 @@
+{
+ "set": "tribe",
+ "input": "standard",
+ "length": "long",
+ "rate": 0.0001,
+ "seed": 101,
+ "shift": 0.8633333333333333,
+ "shift_loss": 0.37557934627184303,
+ "dev": 0.95,
+ "best_step": 17175,
+ "steps_run": 20175
+}

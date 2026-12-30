@@ -1,0 +1,102 @@
+{
+ "smoke": false,
+ "tribe": {
+  "cells": {
+   "standard short": {
+    "input": "standard",
+    "length": "short",
+    "rate": 0.0003,
+    "shift": 0.813333333,
+    "shift_loss": 0.5407164922835641
+   },
+   "standard long": {
+    "input": "standard",
+    "length": "long",
+    "rate": 0.0001,
+    "shift": 0.86,
+    "shift_loss": 0.3955866574124931
+   },
+   "white short": {
+    "input": "white",
+    "length": "short",
+    "rate": 0.003,
+    "shift": 0.95,
+    "shift_loss": 0.2825997718105123
+   },
+   "white long": {
+    "input": "white",
+    "length": "long",
+    "rate": 0.003,
+    "shift": 0.955,
+    "shift_loss": 0.21195719705101887
+   }
+  },
+  "best": "white long"
+ },
+ "vjepa": {
+  "cells": {
+   "standard short": {
+    "input": "standard",
+    "length": "short",
+    "rate": 0.001,
+    "shift": 0.986666667,
+    "shift_loss": 0.09976548755531545
+   },
+   "standard long": {
+    "input": "standard",
+    "length": "long",
+    "rate": 0.0001,
+    "shift": 0.988333333,
+    "shift_loss": 0.10478784721679744
+   },
+   "white short": {
+    "input": "white",
+    "length": "short",
+    "rate": 0.0003,
+    "shift": 0.868333333,
+    "shift_loss": 0.4211625745322405
+   },
+   "white long": {
+    "input": "white",
+    "length": "long",
+    "rate": 0.0001,
+    "shift": 0.896666667,
+    "shift_loss": 0.42313205904738727
+   }
+  },
+  "best": "standard long"
+ },
+ "random0": {
+  "cells": {
+   "standard short": {
+    "input": "standard",
+    "length": "short",
+    "rate": 0.001,
+    "shift": 0.946666667,
+    "shift_loss": 0.20215435812187207
+   },
+   "standard long": {
+    "input": "standard",
+    "length": "long",
+    "rate": 0.001,
+    "shift": 0.955,
+    "shift_loss": 0.16684195930313742
+   },
+   "white short": {
+    "input": "white",
+    "length": "short",
+    "rate": 0.003,
+    "shift": 0.963333333,
+    "shift_loss": 0.3336868085947997
+   },
+   "white long": {
+    "input": "white",
+    "length": "long",
+    "rate": 0.0003,
+    "shift": 0.961666667,
+    "shift_loss": 0.21964874260332526
+   }
+  },
+  "best": "white short"
+ }
+}

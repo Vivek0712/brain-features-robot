@@ -1,0 +1,12 @@
+{
+ "set": "random0",
+ "input": "standard",
+ "length": "short",
+ "rate": 0.001,
+ "seed": 101,
+ "shift": 0.95,
+ "shift_loss": 0.19661990602735402,
+ "dev": 0.9833333333333333,
+ "best_step": 1450,
+ "steps_run": 1500
+}
