@@ -1,0 +1,131 @@
+{
+ "standardised": {
+  "right": {
+   "tribe": 0.866,
+   "vjepa": 0.962,
+   "random0": 0.928,
+   "random1": 0.904,
+   "random2": 0.945,
+   "random3": 0.943,
+   "random4": 0.923,
+   "random5": 0.934,
+   "random6": 0.93,
+   "random7": 0.936,
+   "random8": 0.948,
+   "random9": 0.93
+  },
+  "kinds": {
+   "tribe": [
+    0.86,
+    0.795,
+    0.96,
+    1.0,
+    0.715
+   ],
+   "vjepa": [
+    0.995,
+    0.945,
+    0.975,
+    1.0,
+    0.895
+   ]
+  },
+  "tribe_minus_vjepa": {
+   "points": -9.6,
+   "low": -11.600000000000001,
+   "high": -7.7
+  },
+  "word": "hurts",
+  "tribe_minus_random": {
+   "points": -6.61,
+   "low": -8.42,
+   "high": -4.81
+  }
+ },
+ "white": {
+  "right": {
+   "tribe": 0.952,
+   "vjepa": 0.94,
+   "random0": 0.952,
+   "random1": 0.953,
+   "random2": 0.96,
+   "random3": 0.953,
+   "random4": 0.968,
+   "random5": 0.954,
+   "random6": 0.98,
+   "random7": 0.951,
+   "random8": 0.971,
+   "random9": 0.931
+  },
+  "kinds": {
+   "tribe": [
+    0.99,
+    0.915,
+    0.985,
+    1.0,
+    0.87
+   ],
+   "vjepa": [
+    0.985,
+    0.955,
+    0.93,
+    1.0,
+    0.83
+   ]
+  },
+  "tribe_minus_vjepa": {
+   "points": 1.2,
+   "low": -0.4,
+   "high": 2.8000000000000003
+  },
+  "word": "practically equal",
+  "tribe_minus_random": {
+   "points": -0.53,
+   "low": -1.96,
+   "high": 0.9299999999999999
+  }
+ },
+ "chosen": {
+  "right": {
+   "tribe": 0.952,
+   "vjepa": 0.962,
+   "random0": 0.952,
+   "random1": 0.953,
+   "random2": 0.96,
+   "random3": 0.953,
+   "random4": 0.968,
+   "random5": 0.954,
+   "random6": 0.98,
+   "random7": 0.951,
+   "random8": 0.971,
+   "random9": 0.931
+  },
+  "kinds": {
+   "tribe": [
+    0.99,
+    0.915,
+    0.985,
+    1.0,
+    0.87
+   ],
+   "vjepa": [
+    0.995,
+    0.945,
+    0.975,
+    1.0,
+    0.895
+   ]
+  },
+  "tribe_minus_vjepa": {
+   "points": -1.0,
+   "low": -2.3,
+   "high": 0.3
+  },
+  "word": "practically equal",
+  "tribe_minus_random": {
+   "points": -0.53,
+   "low": -1.96,
+   "high": 0.9299999999999999
+  }
+ }
+}
