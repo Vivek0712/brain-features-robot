@@ -4,7 +4,7 @@ Code, analysis plans, stored answers and paper source for the study by Vivek Raj
 
 TRIBE v2 is a public model by Meta that predicts human brain responses (fMRI) to video, sound and language. Its reduced version, TRIBE v2 mini, takes in features from the video model V-JEPA 2 and turns them into its own. We ask whether those features help a small simulated biped, MicroDuck, choose one of five skills (kick, pick up, turn, wait, walk) from a 4 s clip recorded by its head camera. Two controls go with it: the V-JEPA 2 features that the model takes in, and the same network with random weights.
 
-**Paper:** [paper/main.pdf](paper/main.pdf). **Interactive pilot:** [microduck-brain-lab](https://github.com/Vivek0712/microduck-brain-lab).
+**Paper:** [paper/main.pdf](paper/main.pdf). **Interactive pilot:** [open the demonstration](https://vivek0712.github.io/microduck-brain-lab/) ([code](https://github.com/Vivek0712/microduck-brain-lab)).
 
 ## Main results
 
