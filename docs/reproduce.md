@@ -31,7 +31,7 @@ Random networks use seeds 0 to 9. MLP training runs use 0 to 4 for final fits, a
 
 ## Paper only
 
-The paper source and the script that rebuilds it from the stored results will be added with the paper.
+`sh paper/make.sh --fresh` writes `paper/numbers.tex`, the figures and `paper/main.pdf` from the stored results. Without `--fresh`, no file of the main or follow-up test is opened and their numbers print as pending.
 
 | Variable | Meaning |
 |---|---|

@@ -1,0 +1,532 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=.92]{helvet}
+\usepackage{microtype,amsmath,amssymb}
+\usepackage{graphicx,booktabs,tabularx,multirow}
+\usepackage[table]{xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{textcomp}
+\usepackage{enumitem,titlesec,placeins}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\bibliographystyle{plainnat}
+\graphicspath{{figures/}}
+\setlist{itemsep=1pt,parsep=1pt,topsep=3pt}
+\titlespacing*{\paragraph}{0pt}{1.2ex plus .3ex}{.8em}
+\setlength{\emergencystretch}{2em}
+\newcommand{\pend}{\textcolor{red}{pending}}
+\newcommand{\tribe}{TRIBE v2 mini}
+\newcommand{\vj}{\mbox{V-JEPA~2}}
+\input{numbers}
+\makeatletter\setlength{\@fptop}{0pt}\setlength{\@fpsep}{16pt}\setlength{\@fpbot}{0pt plus 1fil}\makeatother
+\hypersetup{pdftitle={Do Brain-Predictive Video Features Help a Robot Choose What to Do?},pdfauthor={Vivek Raja P S}}
+
+\title{Do Brain-Predictive Video Features Help a Robot\\Choose What to Do?}
+\author{Vivek Raja P S\thanks{AWS AI Hero.}\\[2pt]
+Independent Researcher\\ \texttt{vivekraja98@gmail.com}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Models trained to predict human brain responses to video offer features shaped by neural data, but it is unclear whether they help a robot act. In simulation, a biped records a 4~s clip and selects one of five skills. We train linear classifiers on features of the reduced brain-response model \tribe, on the \vj{} features it receives, and on the output of the same network with random weights. With standardized features, the difference between \tribe{} and \vj{} was \FreshMain{} points on 1,000 held-out rooms (95\% interval \FreshMainTo). In a follow-up test designed after this result, cross-validation on the training rooms selected each feature set's normalization. On 1,000 new rooms the difference was \SecOwnGap{} points (\SecOwnGapTo), within a pre-specified 3-point equivalence margin, and that from random networks was \SecOwnRandomGap{} points (\SecOwnRandomGapTo). Most of the initial loss came from normalization, and with selected normalization we find no evidence of benefit or loss from training on brain responses. With tuned nonlinear classifiers, \tribe{} remained \FreshTunedGapSize{} points behind, which we cannot explain. \vj{} was near the ceiling, leaving little room for a gain. Comparisons of pretrained features should select normalization per feature set and include randomly initialized controls.
+\end{abstract}
+
+\section{Introduction}
+
+The choice of visual representation affects how well a robot policy works \citep{majumdar2023where,dong2026capturing}. Models that predict brain activity offer a new kind of representation, because they must retain the aspects of a stimulus to which the brain responds. TRIBE v2 \citep{dascoli2026tribev2} is a recent example. It takes features from frozen video, audio and language networks and trains a transformer to predict functional magnetic resonance imaging (fMRI) responses across the human cortex. Its hidden state is a video representation shaped by human data, and it can be reused for other purposes, including robot control.
+
+Earlier results give reasons both for and against expecting a benefit. Training on neural data has improved the robustness of image classifiers \citep{li2019learning,safarani2021towards} and the semantic performance of speech models \citep{moussa2025braintuning}. In contrast, the cortical responses predicted by TRIBE v2 outperformed the model's own video backbone on one video memorability dataset and fell behind it on another \citep{rodrigues2026predicted}. The authors of TRIBE v2 also note that it treats the brain as a passive observer of natural stimuli and does not model an agent that produces behavior \citep{dascoli2026tribev2}. Selecting a robot's next action therefore lies outside the purpose for which the model was built, and it remains unclear whether its features are useful there.
+
+We examine one such case under controlled conditions. A simulated biped observes a room for 4~s and selects one of five skills: kick, pick up, turn, wait or walk. We use the reduced model, \tribe{} \citep{tribemini}, which maps a \vj{} feature vector \citep{assran2025vjepa2} to a feature vector of its own. This provides two natural controls: the vector that enters the network, and the output of the same network with random weights. We ask whether \tribe{} features yield more correct selections than either control, how the answer depends on the classifier trained on them, and whether an advantage appears with few training examples or corrupted images.
+
+Our contributions are as follows.
+\begin{itemize}
+\item We present a controlled comparison of the hidden state of an fMRI-prediction model with its own input features and with ten randomly initialized copies, for robot skill selection. We are not aware of prior work that uses such a hidden state for this purpose.
+\item We show that the outcome depends mainly on feature normalization. With standardized features, the difference between \tribe{} and \vj{} is \FreshMain{} points, and the loss recurs on 1,000 further rooms. In a follow-up test designed after this result, with the normalization selected for each feature set, the difference is \SecOwnGap{} points, within the pre-specified margin of 3 points (\cref{fig:readers}).
+\item With selected normalization, we find no clear difference between trained and random weights for the linear classifier, and thus no evidence that training on brain responses helps or harms on this task.
+\item We identify losses that normalization does not explain or for which its role is untested. With tuned multilayer perceptrons (MLPs), a difference of \FreshTunedGap{} points remains. The losses with few examples and under image corruption were measured with standardized features only.
+\end{itemize}
+
+\paragraph{Scope.} The results concern \tribe{} with video input only, eight identical time steps and simulated images. We do not evaluate TRIBE v2 as a model of the brain, the full TRIBE v2, or networks whose visual backbone was itself tuned on brain data.
+
+\section{Related work}
+
+\paragraph{Encoding models and their reuse.} TRIBE \citep{dascoli2025tribe} and TRIBE v2 \citep{dascoli2026tribev2} predict whole-brain fMRI from video, audio and text. Bladon and Bent \citep{bladon2026feature} recover the known selectivity of several visual regions by optimizing still images through TRIBE v2 and \vj. Benchetrit et al.\ \citep{benchetrit2026boosting} use its predicted responses as additional training data for decoding images from fMRI. Closest to our work, Rodrigues \citep{rodrigues2026predicted} compares its predicted cortical responses with its backbone for video memorability and finds that the better input depends on the dataset. We instead use the hidden state before the cortical output, apply it to action selection, and add a random-weight control.
+
+\paragraph{Neural data in training.} Fine-tuning speech models on fMRI improved semantic tasks \citep{moussa2025braintuning} and the generalization of brain alignment \citep{moussa2025multibrain}. An audio-video model tuned on responses to a sitcom improved at sarcasm detection, with no significant overall gain on a more distant task \citep{policzer2025one}. Earlier work biased language models with brain recordings \citep{toneva2019interpreting,schwartz2019inducing} and weighted image classifiers by fMRI \citep{fong2017using}. In vision, regularizing with mouse visual cortex \citep{li2019learning}, co-training on macaque V1 \citep{safarani2021towards} and aligning to macaque inferior temporal cortex \citep{dapello2022aligning} improved robustness, although average alignment across many models is only weakly related to it \citep{hoak2025alignment}. Alignment to human similarity judgments helps some tasks and harms others \citep{sundaram2024when,muttenthaler2023improving}. These studies modify a backbone and compare it before and after, whereas TRIBE v2 keeps its backbone frozen and trains a new network on top. We evaluate that network.
+
+\paragraph{Neural data and acting agents.} In driving, aligning a video encoder with EEG embeddings improved planning \citep{niu2025embodied}, and other work uses brain signals and eye tracking \citep{duan2024enhancing,zhuang2026neuro}. In the reverse direction, features of game-playing agents and action models are used to predict fMRI \citep{paugam2026training,oota2026brain}. In one such study an untrained network approached the best trained ones \citep{paugam2026training}, which supports including an untrained control.
+
+\paragraph{Visual features for robots.} No pretrained representation is best on all control tasks \citep{majumdar2023where}, simple learning from scratch can compete \citep{hansen2023pretraining}, and features designed for manipulation can fail under visual shifts \citep{burns2023what}. Policy success is related to how well features encode the state of the environment \citep{dong2026capturing} and progress in the task \citep{tsagkas2025temporal}. \vj{} already supports robot planning \citep{assran2025vjepa2} and improves vision-language-action models \citep{miao2026jepavla}, which makes it a strong baseline.
+
+\paragraph{Probes, random features and rank.} Linear probes are a standard way to measure what a representation makes available \citep{alain2016understanding,belinkov2021probing}, and conclusions depend on the probe \citep{hewitt2019designing,voita2020information,pimentel2020information,xu2020theory}. Random encoders are a demanding baseline in language \citep{wieting2019no,zhang2018language} and reinforcement learning \citep{burda2018large}. Effective rank has been used to assess self-supervised representations \citep{garrido2023rankme,jing2022understanding} and has been linked to the match with visual cortex \citep{elmoznino2024high}. We apply both to a brain-predictive model.
+
+\section{Task and features}
+
+\subsection{Robot, rooms and skills}
+\label{sec:rooms}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{pipeline.pdf}
+\caption{\textbf{The three inputs differ only in the processing between the \vj{} vector and the classifier.} One \vj{} vector $x$ describes the clip. The classifier receives it directly (blue), after \tribe{} (orange), or after the same network with random weights (gray, dashed). Both networks receive $x$ repeated for eight time steps, and we use their output at the last step. The camera image is a simulated frame from a development room.}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{rooms.pdf}
+\caption{\textbf{The five room classes and their target skills.} Top: training appearance. Bottom: shifted appearance, with floor patterns that never occur in training and new hues for balls, toys and floor patches. Each image is the first room of its class in its set and was not selected. Large colored shapes are background boxes and flat patches that require no skill. Robot shapes by Pollen Robotics (\url{https://github.com/pollen-robotics/microduck_rl}), CC BY-NC-SA 4.0 (\url{https://creativecommons.org/licenses/by-nc-sa/4.0/}), rendered in simulation with our own shell colors; this figure is under the same license.}
+\label{fig:rooms}
+\end{figure}
+
+The robot is MicroDuck, an open biped about 25~cm tall with a head camera \citep{microduck}, which has also been used to study language-guided walking \citep{singh2026language}. We use its published walking policy and skills in MuJoCo \citep{todorov2012mujoco}, with a simulation wrapper \citep{quack} that includes measured servo friction \citep{duclusaud2024extended}. The robot stands for 1~s and then walks forward slowly for 4~s while its camera records. We keep 16 evenly spaced frames of $256\times256$ pixels, where TRIBE v2 uses 64.
+
+Each room contains at most one relevant object, which determines its class (\cref{fig:rooms}). The target skill is to kick a ball, pick up a small toy, turn at a wall panel, wait for a second robot, and walk on when the floor is clear. Labels follow from the class that the generator placed, so they encode our assumption about what the robot should do. Lighting, floor, background, camera tilt, blur, noise and gain are randomized in every class, and 40\% of rooms contain a colored floor patch as a distractor. \Cref{app:impl} gives the settings.
+
+\Cref{tab:splits} lists the data splits. Rooms with \emph{shifted appearance} use three floor patterns and hue ranges for balls, toys and patches that never occur in training. Wall panels, the second robot, lighting and geometry follow the same distributions in every split, so the shift is limited to floors and small-object colors.
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Data splits.} Every split is balanced over the five classes. No room occurs in two splits, except that the corrupted copy repeats main-test rooms.}
+\label{tab:splits}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Split & Appearance & Rooms & Use \\
+\midrule
+Training & training & 1,500 & fit all classifiers; select penalty and normalization of linear classifiers \\
+Development & training & 300 & early stopping of MLPs; pilot settings \\
+Shifted development & shifted & 300 & tuned-MLP and few-shot settings; post hoc analysis \\
+Pilot test & shifted & 500 & pilot experiment only \\
+Main test & shifted & 1,000 & main, tuned-MLP and few-shot tests, scored once \\
+Corrupted copy & shifted & 500 & corruption test: 100 main-test rooms per class, degraded \\
+Follow-up test & shifted & 1,000 & follow-up test, scored once \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Three feature sets}
+\label{sec:features}
+\Cref{fig:pipeline} gives an overview of the three feature sets.
+
+\paragraph{\vj{} features.} We use the public ViT-L model with $256\times256$ input \citep{vjepalarge}. For a clip $v$ with space-time tokens $z^{(16)}_1(v),\dots,z^{(16)}_N(v)$ after block 16 of 24, the feature is the token mean
+\begin{equation}
+x(v)=\frac{1}{N}\sum_{n=1}^{N} z^{(16)}_n(v)\in\mathbb{R}^{1024}.
+\end{equation}
+The depth and the averaging are those of the feature extractor released with TRIBE v2. Averaging discards image position, equally for all three feature sets.
+
+\paragraph{\tribe{} features.} The network projects each modality to 384 dimensions and concatenates the results to 1,152. Our clips have no sound or text, so these parts are set to zero, which is how the released code treats a missing modality. With $P$ the trained affine projection for video, $p_t$ a learned position vector and $T_\theta$ the encoder with eight transformer blocks, we compute
+\begin{equation}
+u_t=\big[\,0;\,0;\,P\,x(v)\,\big]+p_t,\quad t=1,\dots,8,\qquad
+h(v)=\big[T_\theta(u_1,\dots,u_8)\big]_{8}\in\mathbb{R}^{1152}.
+\end{equation}
+The same vector $x(v)$ enters at all eight steps, which represent 4~s at 2~Hz. The feature $h$ is the encoder output at the last step, before the two layers that map it to 20,484 cortical points.
+
+\paragraph{Random-weight features.} The feature $r^{(j)}(v)$ is computed in the same way by a network of the same shape whose projection, positions and encoder keep the library's default random initialization with seed $j$. This control measures how well a classifier performs with the architecture but without fMRI training. It does not replace a network of equal quality trained on another target. The pilot used one such network; the linear classifiers in all later tests use ten.
+
+\paragraph{Information content.} Both $h$ and $r^{(j)}$ are deterministic functions of $x$, so for a label $y$ the mutual information satisfies $I(y;h)\le I(y;x)$. The network cannot add information about the clip, but it can make information easier to use for a classifier of limited capacity \citep{xu2020theory}. Whether it does so here is an empirical question.
+
+\paragraph{Differences from the model's training conditions.}
+\label{sec:mismatch}
+\tribe{} has a smaller video backbone, a smaller language model and one layer per extractor, whereas the TRIBE v2 paper describes larger extractors and groups of layers \citep{dascoli2026tribev2,tribemini}. It was trained on 100~s windows of natural stimuli. We give it eight identical steps of video features from simulated images, a use outside the intended range. Missing modalities did occur in training, through modality dropout.
+
+\section{Experimental protocol}
+\label{sec:protocol}
+
+The study comprises a pilot experiment, a main test with three secondary tests, and a follow-up test. For each, the analysis plan was fixed before its test rooms were scored. The first plan covers the main and secondary tests. It was written after the pilot and an analysis of development data (\cref{sec:audit}), and before any main-test room was generated; all settings and linear classifiers were also fixed by then. The second plan covers the follow-up test and was written after the main result was known (\cref{sec:rule2}). Both plans and their full commit history are in the public repository. They were not registered externally.
+
+\subsection{Pilot experiment}
+\label{sec:firstprotocol}
+The pilot applied two classifiers to each feature set. The \textbf{MLP} has two hidden layers of 256 units and was trained with one configuration for all feature sets: standardized input, learning rate $3\times10^{-4}$ and 1,500 steps of AdamW \citep{loshchilov2019decoupled}, averaged over five random seeds. This MLP is the model called a Sparrow Decider in the public demonstration; it was trained from scratch for this task. The \textbf{$k$-nearest-neighbor} (kNN) classifier uses cosine similarity to 40 stored rooms per class. The MLP is trained on 300 rooms per class, so the two classifiers are not matched in data.
+
+Development rooms determined whether the network received one clip repeated for eight steps or eight clips half a second apart. With the MLP, the repeated clip was better for all feature sets. With kNN, eight clips were better for \tribe{} and random weights and the repeated clip for \vj, so the kNN comparison has unequal inputs. The pilot plan counted brain-response training as helpful if, for at least one classifier, \tribe{} exceeded both controls by at least 3 points and both 95\% intervals were above 0. It expected no gain over \vj{} with many examples.
+
+\subsection{Main test}
+\label{sec:rule1}
+Let $\phi(v)$ be a feature vector, standardized with the mean and standard deviation of the training rooms. The classifier is a multinomial logistic regression with an L2 penalty,
+\begin{equation}
+(\hat W,\hat b)=\arg\min_{W,b}\;\tfrac12\lVert W\rVert_F^2+C\sum_{i=1}^{1500}\Big[-\log\operatorname{softmax}\big(W^\top\phi(v_i)+b\big)_{y_i}\Big].
+\label{eq:reader}
+\end{equation}
+We select $C$ from nine values between $10^{-4}$ and $10^{4}$, separately for each feature set, by 5-fold cross-validation on the training rooms. The objective is convex and is optimized to convergence, which removes the learning rate, the stopping step and the random seed from the comparison.
+
+For test room $i$, let $a_i^{T},a_i^{V},a_i^{(j)}\in\{0,1\}$ indicate whether the skill selected from \tribe, \vj{} and random network $j$ is the target skill of the room. The primary measure is the paired difference in accuracy
+\begin{equation}
+\Delta=\frac{1}{n}\sum_{i=1}^{n}\big(a_i^{T}-a_i^{V}\big),\qquad n=1000,
+\end{equation}
+with a 95\% percentile interval from 10,000 bootstrap resamples of the rooms. The second measure replaces $a_i^{V}$ by $\frac1{10}\sum_j a_i^{(j)}$ and resamples both rooms and random networks. The plan defines the possible outcomes, checked in this order: \emph{helps} if the interval is above 0 and $\Delta\ge3$ points; \emph{hurts} if it is below 0 and $\Delta\le-3$; \emph{practically equal} if the whole interval lies within $\pm3$; and otherwise \emph{a small difference} or \emph{undecided}, depending on whether the interval excludes 0.
+
+\vj{} had reached \FirstVjepaMlp\% on the pilot test, and \emph{helps} is unattainable when \vj{} is above 97\%. The main test could therefore reveal a loss, a small difference or equality, but left little room for a gain.
+
+\subsection{Secondary tests}
+\label{sec:secondary}
+
+\paragraph{Tuned-MLP test.} We keep the network and loss of the pilot and select one of 16 configurations for each feature set: standardized or whitened input, 1,500 steps or up to 30,000 with early stopping, and four learning rates from $1\times10^{-4}$ to $3\times10^{-3}$. The selection uses shifted development rooms, and random weights are represented by a single network. The measure is the ratio of the gap after tuning to the gap under the pilot configuration, both on the main-test rooms, with an interval that resamples rooms.
+
+\paragraph{Few-shot test.} We train the linear classifier on standardized features of 1 to 300 rooms per class, with 50 random draws of examples shared by all feature sets. The penalty for each size was fixed on shifted development rooms, which have the same appearance as the test rooms. The measure is the paired difference between \tribe{} and \vj{} averaged over 1, 2 and 5 examples per class, with an interval that resamples rooms and draws.
+
+\paragraph{Corruption test.} We apply the linear classifiers of the main test to a copy of 500 of its rooms with strong blur and pixel noise (\cref{fig:corrupt}). The measure is the drop in accuracy of \tribe{} minus the drop of \vj, again with an interval over rooms.
+
+\subsection{Follow-up test with selected normalization}
+\label{sec:rule2}
+
+The first plan tuned the penalty for each feature set but fixed the normalization. The follow-up test asks whether the loss in the main test depends on that normalization. It was designed after the main result was known and after a post hoc analysis on 300 development rooms (\cref{sec:whitelinear}). That analysis had already computed the cross-validation scores used to select the normalization, so the selection was known in advance, although the outcome on new rooms was not. The plan, the code and all fitted classifiers were fixed before any follow-up room was generated, and the rooms were scored once. The plan allows no further test of this question for this paper.
+
+The classifier is again \cref{eq:reader}. The features are either standardized or whitened, that is, rotated and rescaled so that all retained directions have equal variance and no correlation in the training rooms. For each feature set, 5-fold cross-validation on the training rooms selects the normalization and $C$ jointly, with the normalization computed inside each fold. This procedure selected whitening for \tribe{} and for all ten random networks, and standardization for \vj{} (\cref{tab:whitelinear}). For one random network the selection rests on \SecLeastRooms{} room out of 1,500.
+
+The measures and outcome definitions are those of the main test, and the comparison with random weights has no outcome definition. The interpretation was fixed in advance: an outcome of \emph{practically equal} or \emph{a small difference} means that the loss in the main test came mostly from the normalization, and \emph{hurts} means that the loss persists when the normalization is selected fairly. The unchanged classifiers of the main test, and all feature sets with whitening, are reported as descriptive results.
+
+The two plans together contain two primary comparisons, two comparisons with random weights and three secondary tests. Intervals are not adjusted for multiple comparisons.
+
+\section{Results}
+
+\subsection{Pilot experiment: a large gap with one fixed configuration}
+\label{sec:first}
+
+With the MLP, \tribe{} features gave \FirstTribeMlp\% correct selections in 500 rooms, compared with \FirstVjepaMlp\% for \vj{} and \FirstRandomMlp\% for the random network (\cref{fig:first}). The paired difference was \FirstMlpMinusVjepa{} points \FirstMlpMinusVjepaCi{} for \tribe{} minus \vj{} and \FirstMlpMinusRandom{} points \FirstMlpMinusRandomCi{} for \tribe{} minus random weights. With kNN, whose inputs were unequal, the three were close, at \FirstTribeNear\%, \FirstVjepaNear\% and \FirstRandomNear\%, and both intervals include 0. The pilot criterion for a benefit was not met. For reference, always walking would give \FirstWalk\%, and a hand-written heuristic on the output of the robot's object detector gave \FirstDetector\%.
+
+In \LiveRooms{} further rooms the robot observed the scene, selected one skill and then executed a fixed program for it. It completed the task in \LiveToldWorked{} rooms when given the correct skill, in \LiveVjepaMlpWorked{} when the MLP used \vj{} features, in \LiveRandomMlpWorked{} with the random network and in \LiveTribeMlpWorked{} with \tribe{} (\cref{tab:live}). These runs used the pilot configuration only and do not extend to the tuned classifiers.
+
+\subsection{Development data: the gap depends on the classifier}
+\label{sec:audit}
+
+The results in this section come from development rooms. They are descriptive, and some settings were selected on the same rooms.
+
+\paragraph{Unequal effect of the pilot configuration.} For \tribe, the best checkpoints fell between steps \FirstTribeStepLow{} and \FirstTribeStepHigh{} of 1,500, which suggests that training stopped while the classifier was still improving. When one seed was trained five times longer, the gap to \vj{} shrank from \LongerGapShort{} to \LongerGapLong{} points. A tuned linear classifier left a gap of \LinSameGap{} points on rooms with training appearance (\LinSameTribe\% against \LinSameVjepa\%) and \LinShiftGap{} points on shifted appearance (\LinShiftTribe\% against \LinShiftVjepa\%). Cross-validation selected $C=\LinCTribe$ for \tribe{} and $C=\LinCVjepa$ for \vj, so a shared penalty would not have treated them alike. On shifted rooms, an MLP with whitened input and its own learning rate reached \TuneTribeBest\% with \tribe{} features, against \TuneVjepaBest\% for the best \vj{} configuration (\cref{tab:probe}). Whitening raised accuracy for \tribe{} and lowered it for \vj.
+
+\paragraph{Variance and task-relevant signal.} In the raw training features, 90\% of the variance lies in \RankRawTribeNinety{} directions for \tribe, \RankRawVjepaNinety{} for \vj{} and \RankRawRandomNinety{} for the random networks (\cref{tab:rank}). In standardized \tribe{} features, 16 principal components hold 99\% of the variance, but they give the linear classifier only \PcTribeSixteenSame\% on rooms with training appearance, whereas 128 components give \PcTribeOneTwentyEightSame\% (\cref{fig:pcs}). Much of the task-relevant signal thus lies in directions of small variance, which is consistent with the gains from longer training, whitening and weaker regularization.
+
+\paragraph{Accuracy by depth.} With standardized input and shifted appearance, trained and random networks have similar accuracy after the input projection and diverge inside the blocks (\cref{fig:depth}). With whitened input the deficit at the output is absent on these rooms, so this divergence may also depend on normalization.
+
+\subsection{Main test: a large loss with standardized features}
+\label{sec:fresh}
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Planned comparisons,} in percentage points, with bootstrap 95\% intervals over rooms, and also over random networks or example draws where these are averaged. The pilot MLP uses the fixed configuration of the pilot, scored on the main-test rooms. The share is a ratio. A dash means that the analysis plan defined no outcome.}
+\label{tab:tests}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Comparison & Estimate & 95\% interval & Outcome \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Main test, linear classifier, standardized features}}\\
+\quad\tribe{} minus \vj & \FreshMain & \FreshMainCi & \FreshMainVerdict \\
+\quad\tribe{} minus mean of 10 random networks & \FreshRandom & \FreshRandomCi & -- \\
+\multicolumn{4}{@{}l}{\emph{Secondary tests}}\\
+\quad Pilot MLP: \tribe{} minus \vj & \FreshOrigGap & \FreshOrigGapCi & -- \\
+\quad Tuned MLP: \tribe{} minus \vj & \FreshTunedGap & \FreshTunedGapCi & -- \\
+\quad Share of the MLP gap that remains after tuning & \FreshShare & \FreshShareCi & -- \\
+\quad Few-shot (1, 2, 5 examples): \tribe{} minus \vj & \FreshFew & \FreshFewCi & \FreshFewVerdict \\
+\quad Corruption: drop of \tribe{} minus drop of \vj & \FreshDrop & \FreshDropCi & \FreshDropVerdict \\
+\multicolumn{4}{@{}l}{\emph{Follow-up test, linear classifier, selected normalization}}\\
+\quad\tribe{} minus \vj & \SecOwnGap & \SecOwnGapCi & \SecOwnWord \\
+\quad\tribe{} minus mean of 10 random networks & \SecOwnRandomGap & \SecOwnRandomGapCi & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fresh.pdf}
+\caption{\textbf{Main test: with a tuned linear classifier on standardized features, \tribe{} is less accurate than its own input, from five examples per class upward and under corruption.} (a) Accuracy with Wilson 95\% intervals over 1,000 rooms; triangles show the ten random networks. (b) Accuracy against the number of training rooms per class, mean over 50 draws of examples (one draw at 300); the gray band is the range over the ten random networks. (c) The same 500 rooms, clean and corrupted; thin gray lines are the ten random networks. \Cref{fig:readers} shows how (a) changes with other normalizations.}
+\label{fig:fresh}
+\end{figure}
+
+With the tuned linear classifier on standardized features, \tribe{} gave \FreshLinTribe\% correct selections in 1,000 held-out rooms and \vj{} gave \FreshLinVjepa\% (\cref{fig:fresh}a). The paired difference is \FreshMain{} points \FreshMainCi, which the plan classifies as \emph{\FreshMainVerdict} (\cref{tab:tests}). This outcome describes a difference between two inputs to one classifier and does not identify its cause. The ten random networks averaged \FreshLinRandom\%, and \tribe{} minus that mean is \FreshRandom{} points \FreshRandomCi. All ten, with \FreshLinRandomCi\%, scored above \tribe{} and below \vj.
+
+The loss is concentrated in three classes (descriptive). \tribe{} was correct in \FreshLinTribeClear\% of rooms with clear floor, \FreshLinTribeToy\% with a toy and \FreshLinTribeBall\% with a ball, compared with \FreshLinVjepaClear, \FreshLinVjepaToy{} and \FreshLinVjepaBall\% for \vj. With a wall or a second robot, the two differ by at most \FreshWallRobotMost{} points.
+
+\subsection{Secondary tests: tuned MLP, few examples, corruption}
+\label{sec:e2e4}
+
+\paragraph{Tuned-MLP test.} The pilot configuration again produced a large gap, with \FreshMlpTribeOriginal\% for \tribe{} and \FreshMlpVjepaOriginal\% for \vj, a difference of \FreshOrigGap{} points. With the configuration selected for each feature set, accuracy was \FreshMlpTribeBest\% and \FreshMlpVjepaBest\%, a difference of \FreshTunedGap{} points \FreshTunedGapCi. The share of the first gap that remains is \FreshShare{} \FreshShareCi. A large part of the apparent loss therefore came from the classifier's configuration, although the remaining interval excludes 0. Almost all of the change is due to the rise of \tribe{} (\FreshMlpTribeMove{} of \FreshGapChangeSize{} points). The rest is a fall of \vj, whose selected configuration scored below its pilot configuration on these rooms; with \vj{} kept at the pilot configuration, the difference would be \PostVjepaFirstDiff{} points \PostVjepaFirstCi{} (post hoc).
+
+All three selected learning rates lie at an end of the grid, so a wider grid could change the tuned gap. The best configurations also differ in kind: \tribe{} works best with whitened input and \vj{} with standardized input, and no single configuration suits both (\cref{tab:e2}).
+
+This test does not rank trained and random weights, because it uses a single random network. That network's selected configuration gave \FreshMlpRandomZeroBest\%, which puts \tribe{} \PostRandomChosen{} points \PostRandomChosenCi{} ahead, but its five seeds range from \PostStartOne{} to \PostStartFour\%. Compared with the configuration of this network that scored best on these rooms, the difference is \PostRandomLongDiff{} points \PostRandomLongCi. Both differences are post hoc.
+
+\paragraph{Few-shot test.} Averaged over 1, 2 and 5 examples per class, \tribe{} minus \vj{} is \FreshFew{} points \FreshFewCi, so the criterion for a few-shot advantage is not met (\cref{fig:fresh}b). The values at single sizes are descriptive. With one example, \tribe{} is \FreshFewAtOneSize{} points ahead \FreshFewAtOneCi, at \FreshFewTribeOne\% against \FreshFewVjepaOne\%, but the random networks have about the same lead, at \FreshFewRandomOne\%, without any training on brain responses. The difference is \FreshFewAtTwo{} points \FreshFewAtTwoCi{} with two examples and \FreshFewAtFive{} points \FreshFewAtFiveCi{} with five, which accounts for most of the mean. The loss is largest with 20 examples, at \FreshFewAtTwenty{} points \FreshFewAtTwentyCi.
+
+\paragraph{Corruption test.} On the same 500 rooms, blur and pixel noise reduced the accuracy of \tribe{} from \FreshLinTribeClean{} to \FreshLinTribeCorrupt\% and that of \vj{} from \FreshLinVjepaClean{} to \FreshLinVjepaCorrupt\% (\cref{fig:fresh}c). The drop of \tribe{} is \FreshDropSize{} points larger \FreshDropCi. This sensitivity is not specific to the trained weights: the random networks lose \FreshLinRandomLoss{} points on average (range \FreshLinRandomLossRange), and the drop of \tribe{} minus their mean drop is \PostDropRandomDiff{} points \PostDropRandomCi{} (post hoc).
+
+Both the few-shot and the corruption test use standardized features. With the full training set this normalization alone produces a large loss (\cref{sec:e5}), so the losses in these two tests may have the same source. We did not repeat them with another normalization.
+
+\paragraph{Post hoc analysis of whitened features.}
+\label{sec:whitelinear}
+Standardization leaves the strong correlations between the dimensions of \tribe{} in place, and whitening helps \tribe{} with the MLP. After the main test had been scored, we therefore trained the linear classifier on whitened input and evaluated it on development rooms only. On 300 shifted development rooms, \tribe{} and \vj{} both reached \PostWhiteTribeShift\%, a paired difference of \PostBothDiff{} points \PostBothCi{} (\cref{tab:whitelinear}). A sample of 300 rooms cannot rule out a gap of 2 to 3 points, which motivated the follow-up test.
+
+\subsection{Follow-up test: practically equal with selected normalization}
+\label{sec:e5}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{readers.pdf}
+\caption{\textbf{The large loss appears when all feature sets are standardized. With the normalization selected for each feature set, the difference for the linear classifier is about one point.} Tests are shown in the order in which they were run, with 95\% bootstrap intervals. The fixed MLP configuration is that of the pilot, with standardized input. (a) \tribe{} minus \vj. (b) \tribe{} minus the mean of the ten random networks, for the classifiers scored with all ten on test rooms. Filled marks are planned comparisons, and open marks are descriptive or post hoc. Large marks and bold type show the primary comparison of each analysis plan. The green band is the $\pm3$-point margin of \emph{practically equal}. The follow-up test was designed after all results above it were known. The pilot kNN results, with unequal inputs, are in \cref{fig:first}.}
+\label{fig:readers}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Follow-up test with the linear classifier.} Accuracy (\%) on 1,000 rooms (200 per class), and paired differences in points with bootstrap 95\% intervals over rooms, and also over random networks in the comparison with their mean. Random weights: mean and range over 10 networks. The middle row is the planned comparison. The other two rows are descriptive, and their outcomes are given for orientation only.}
+\label{tab:e5}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccccl@{}}
+\toprule
+& \multicolumn{3}{c}{Accuracy (\%)} & \multicolumn{2}{c}{\tribe{} minus} & \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Normalization & TRIBE & \vj & Random weights & \vj & random weights & Outcome, \vj \\
+\midrule
+Standardized for all & \SecStdTribe & \SecStdVjepa & \SecStdRandom{} (\SecStdRandomRange) & \SecStdGap{} \SecStdGapCi & \SecStdRandomGap{} \SecStdRandomGapCi & \SecStdWord \\
+\textbf{Selected per set} & \textbf{\SecOwnTribe} & \textbf{\SecOwnVjepa} & \SecOwnRandom{} (\SecOwnRandomRange) & \SecOwnGap{} \SecOwnGapCi & \SecOwnRandomGap{} \SecOwnRandomGapCi & \textbf{\SecOwnWord} \\
+Whitened for all & \SecWhiteTribe & \SecWhiteVjepa & \SecWhiteRandom{} (\SecWhiteRandomRange) & \SecWhiteGap{} \SecWhiteGapCi & \SecWhiteRandomGap{} \SecWhiteRandomGapCi & \SecWhiteWord \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With normalization and penalty selected on the training rooms, \tribe{} gave \SecOwnTribe\% correct selections in 1,000 new rooms (Wilson 95\% interval \SecOwnTribeCi) and \vj{} \SecOwnVjepa\% (\SecOwnVjepaCi). The paired difference is \SecOwnGap{} points \SecOwnGapCi, with the whole interval inside $\pm3$ points (\cref{fig:readers,tab:e5}). The interval includes 0 and also a loss of up to about 2 points, so \emph{\SecOwnWord} here means equal to within 3 points on this task.
+
+The large loss recurred when the classifiers of the main test were applied unchanged. They gave \SecStdTribe\% for \tribe{} and \SecStdVjepa\% for \vj{} on the same rooms, a difference of \SecStdGap{} points \SecStdGapCi. The loss is therefore reproducible, but it is tied to standardized features. Changing only the normalization and its penalty raised \tribe{} by \SecTribeRise{} points on identical rooms. Following the interpretation fixed in advance, we conclude that the loss in the main test came mostly from the normalization. The gains appear in the classes where the loss had been (descriptive): \tribe{} rose from \SecStdTribeClear{} to \SecOwnTribeClear\% on clear floor, from \SecStdTribeToy{} to \SecOwnTribeToy\% on toys and from \SecStdTribeBall{} to \SecOwnTribeBall\% on balls.
+
+We find no clear difference between trained and random weights. The difference from the mean of the ten random networks, each with its selected normalization, is \SecOwnRandomGap{} points \SecOwnRandomGapCi, compared with \SecStdRandomGap{} points when all features are standardized. Of the ten networks, \SecRandomAbove{} scored above \tribe.
+
+With whitening for all feature sets, \tribe{} is \SecWhiteGapSize{} points ahead of \vj{} \SecWhiteGapCi. We do not interpret this as a benefit, because the interval includes 0 and whitening lowers \vj{} by \SecVjepaWhiteLoss{} points, with its selected $C$ at the lower end of the grid, where its accuracy may not be the best attainable. Whitening is thus no better as a default than standardization, since each suits one of the two feature sets.
+
+\subsection{Accuracy of \vj{} features alone}
+\label{sec:vjepa}
+
+The results in this section are descriptive. A linear classifier on frozen, token-averaged \vj{} features, trained on 1,500 simulated rooms, was correct in \FreshLinVjepa\% of the main-test rooms and \SecOwnVjepa\% of the follow-up rooms, despite floor patterns and small-object hues that never occur in training. These features needed no special configuration: cross-validation selected standardization, and the untuned pilot MLP gave \FreshMlpVjepaOriginal\%. The linear classifier reached \FreshFewVjepaTwenty\% with 20 rooms per class and \FreshFewVjepaFifty\% with 50.
+
+Accuracy was lower on clear floor (\FreshLinVjepaClear\% and \SecOwnVjepaClear\% in the two tests), under strong blur and noise (\FreshLinVjepaCorrupt\%) and with one example per class (\FreshFewVjepaOne\%). With selected normalization, \SecRandomOverVjepa{} of the ten random networks scored above \vj. We tested no other video backbone. The result adds a small case to earlier evidence that \vj{} features support robot tasks \citep{assran2025vjepa2,miao2026jepavla}.
+
+\section{Discussion}
+
+With normalization selected for each input, brain-predictive features were practically equal to the video features from which they are computed, and we found no clear difference from random weights. The initial loss came mostly from a normalization that suited one feature set and not the other.
+
+\paragraph{Why normalization matters here.} Standardization gives each dimension the same variance but leaves correlations between dimensions in place. In \tribe{} features most of the variance then lies in a few directions, while part of the task-relevant signal lies in directions of small variance, which an L2 penalty makes expensive to use. Whitening gives all retained directions the same variance, which helps \tribe{} and the random networks but lowers \vj. This explanation is consistent with the data, but we did not test it as a mechanism.
+
+\paragraph{The remaining gap.} The tuned MLP still leaves \tribe{} \FreshTunedGapSize{} points behind \vj. This was a planned comparison whose interval excludes 0, and the follow-up test does not overturn it. The MLP, too, used whitened input for \tribe{} and standardized input for \vj, so the choice between these two normalizations does not explain the gap. The two results come from different rooms and classifiers, and their intervals overlap. A small loss of 2 to 3 points with some classifiers remains possible.
+
+\paragraph{What the controls isolate.} The \vj{} baseline uses the exact vector that \tribe{} receives, and the random-weight control retains the architecture, its 384-dimensional bottleneck and its zeroed modalities. With selected normalization, the interval for trained against random weights allows a loss of up to about 2 points or a gain of up to about 1. Untrained networks of the same shape averaged \SecOwnRandom\% on the follow-up test, so high accuracy requires no training on brain responses. Even a clear difference would not show that brain data as such help or harm, because a network trained to predict another narrow target could behave in the same way. Studies of brain-tuning include controls for this \citep{moussa2025braintuning}; ours does not. \Cref{tab:explain} in \cref{app:more} summarizes the evidence for each candidate explanation.
+
+\paragraph{Implications for evaluating pretrained features.} Using the same training configuration for all feature sets, as in the pilot, or the same normalization, as in the main test, appears neutral but favored one input here. Neither an analysis plan fixed in advance nor replication on new rooms guards against this: the loss was a planned result, its interval excluded 0, and it recurred. For comparisons through a trained classifier, we recommend three practices:
+\begin{itemize}
+\item select the normalization and the penalty for each feature set by one procedure within the training data;
+\item include the direct input of the network and several randomly initialized copies of it, evaluated in the same way;
+\item report the result under more than one normalization, to show how much depends on that choice.
+\end{itemize}
+A related practice is used in the evaluation of \vj, which trains 20 heads over learning rates and weight decays and reports the best \citep{assran2025vjepa2}.
+
+\paragraph{Future work.} An untested possibility is that brain-predictive features are more useful in scenes where the correct action depends on people, such as who is speaking, where they are looking, or whether they are addressing the robot. TRIBE v2 was trained on films, videos and spoken stories, and its authors report that it recovers known responses to faces, places and language \citep{dascoli2026tribev2}, while current video models are reported to fall short of human similarity judgments in social scenes \citep{garcia2025behavioral}. Such a test would use the full model with sound, speech and natural video lasting tens of seconds, on a task that leaves the direct input room for a gain. Adding the features to those of the backbone, rather than replacing them, is a further option that helped in driving \citep{niu2025embodied}. Nothing in this paper is evidence for these directions.
+
+\section{Limitations}
+\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{One task, one robot, one simulator.} The robot selects among five easily separated classes with one relevant object per room, and nothing was run on hardware. The appearance shift covers floor patterns and small-object hues only. The results may not carry over to harder tasks, larger shifts or real cameras.
+\item \textbf{Reduced model, unusual input.} Eight identical steps of silent, simulated video differ from the 100~s of natural stimuli used in training, and they leave the network nothing to integrate over time. The results do not transfer to the full TRIBE v2.
+\item \textbf{Near-ceiling baseline.} \vj{} leaves room for a gain of at most \FreshRoom{} and \SecRoom{} points in the main and follow-up tests, so \emph{helps} was out of reach in practice. Equality near a ceiling says little about harder tasks, where the features could differ in either direction.
+\item \textbf{Follow-up test designed after a result.} Its rooms were new, but its question was chosen knowing the main result and development data that suggested the outcome. The study has no independent replication.
+\item \textbf{Few normalizations and a finite grid.} We compared only standardization and whitening. For \SecEndOfGrid{} of the ten random networks, the $C$ selected with whitening lies at the lower end of the grid, so a wider grid could change their accuracy.
+\item \textbf{Secondary tests.} The few-shot and corruption tests used standardized features only, so the comparison with selected normalization is open there, and corruption was limited to one mix of blur and noise. The MLPs were tuned on 300 rooms with the appearance of the test, the linear classifier on training rooms only, so the two types of classifier were not tuned on equal terms.
+\item \textbf{No control for the training target.} Without a network trained on permuted fMRI or on another target, an effect cannot be attributed to brain data.
+\item \textbf{Coverage of the intervals.} The intervals reflect the sampling of test rooms and, where stated, of random networks or example draws. All classifiers share one set of 1,500 training rooms, so the intervals do not show how much the differences would vary with another training set. Training and test rooms were rendered on different machines, which left the development accuracy of the main classifiers unchanged (\cref{app:impl}).
+\end{itemize}
+
+\section{Conclusion}
+
+We asked whether features from a model trained to predict brain activity help a simulated robot select a skill, compared with the features that the model receives as input. With a linear classifier on standardized features they were much less accurate, in two sets of 1,000 rooms. In a follow-up test designed after the first result, selecting the normalization for each feature set on the training rooms made the two practically equal within a 3-point margin, and we found no clear difference from the same network with random weights. With this procedure, the linear classifier thus gives no evidence of a benefit or a loss from training on brain responses on this task, while a smaller gap with tuned nonlinear classifiers remains unexplained. These findings hold for the reduced model with silent, simulated video and a baseline close to the ceiling. The full model with natural input, a control trained on permuted targets, and tasks that depend on people remain to be tested and could change the conclusion.
+
+\section*{Data and code}
+The code, both analysis plans, the stored predictions for every test room and the scripts that generate every number and figure in this paper are public at \url{https://github.com/Vivek0712/brain-features-robot}. The pilot experiment, with its analysis plan, result files and an interactive demonstration, is at \url{https://github.com/Vivek0712/microduck-brain-lab}. Model weights are not redistributed: \tribe{} is available under CC~BY-NC~4.0 and \vj{} under the MIT license from the cited pages.
+
+\section*{Acknowledgments}
+This work builds on models, software and a robot that others created and chose to share. We thank the authors of TRIBE v2 at Meta \citep{dascoli2026tribev2} for releasing the model, its code and the reduced version used here \citep{tribemini}, and the \vj{} authors at Meta and Mila \citep{assran2025vjepa2} for the video model on which every comparison in this study rests. We thank Pollen Robotics for MicroDuck \citep{microduck}, whose open simulation model, walking policy, skills and object detector made the task possible, and Rajmeet Singh and Bater Makhabel \citep{singh2026language} for publishing their study of learned walking on the same robot. We also thank Cagatay Cali for the Quack simulation tools \citep{quack}, the authors of the servo friction models they include \citep{duclusaud2024extended}, and the developers of MuJoCo \citep{todorov2012mujoco}. None of them took part in this study or endorsed it.
+
+\paragraph{Use of generative AI.} Claude Opus 5.6 (Anthropic) was used throughout this work, under the author's direction. It proposed experiments and drafted the analysis plans, wrote most of the code, ran the experiments and analyses, audited the pilot, searched the literature, and drafted, revised and reviewed the text. The author takes full responsibility for the content of this paper.
+
+{\raggedright
+\bibliography{refs}
+\par}
+
+\appendix
+
+\section{Implementation details}
+\label{app:impl}
+
+\paragraph{Room generator.} The controller runs at 50~Hz and the camera at 16 frames per second. A ball has a radius of 35~mm, and a toy is one of four shapes with half-sizes of 9 to 16~mm. The generator places balls, toys and the second robot so that they should be 0.5 to 0.9~m ahead at the end of the clip, with a lateral offset of at most 0.13 times that distance. Wall panels vary by a further $-0.1$ to $+0.2$~m. The robot does not walk exactly as planned: in the main test, balls and toys were \RoomsNearest{} to \RoomsFarthest~m ahead at the end of the clip, and in \RoomsWider\% of those 400 rooms the offset exceeded 0.13 times the distance (largest \RoomsWidest). The second robot is a static shape. Up to three background boxes stand near the far wall. All rooms are scored, including those in which the object has left the image by the last frame: \RoomsBallOut{} of 200 rooms with a ball and \RoomsToyOut{} of 200 with a toy in the main test.
+
+\paragraph{Features.} Images are resized to a short side of 292 pixels and cropped to the central $256\times256$. The \vj{} network runs in half precision. With 16 frames, \vj{} takes 0.55~s and \tribe{} a further 0.15~s on a laptop with an M4 Pro chip.
+
+\paragraph{Rendering machines.} Training rooms were rendered on a rented Linux machine, and the main and follow-up rooms on a laptop. For \MachineRooms{} development rooms rendered on both, the features changed by \MachineVjepa\% of the spread between rooms for \vj{} and \MachineTribe\% for \tribe. On all 300 development rooms rendered again on the laptop, the main classifiers gave \LinMacTribe\% and \LinMacVjepa\%, the same as before.
+
+\paragraph{Linear classifier.} \Cref{eq:reader} is solved with L-BFGS until a bound on the distance to the exact weights falls below $10^{-3}$ of their length. Ties in cross-validation are resolved in favor of standardized input and then of the smaller $C$. Whitening is computed from the standardized training rooms and omits directions with less than $10^{-6}$ of the largest variance.
+
+\paragraph{MLP classifier.} The two hidden layers of 256 units use GELU and dropout 0.3. Training uses AdamW with weight decay 0.05, batch size 128 and label smoothing 0.05. We keep the checkpoint with the lowest loss on development rooms with training appearance, and long runs stop after 3,000 steps without improvement. Configurations are compared with two seeds, and final fits use five. The learning rates tried are $1\times10^{-4}$, $3\times10^{-4}$, $1\times10^{-3}$ and $3\times10^{-3}$. The selected configurations are whitened input, long training and $3\times10^{-3}$ for \tribe; standardized input, long training and $1\times10^{-4}$ for \vj; and whitened input, 1,500 steps and $3\times10^{-3}$ for random weights.
+
+\paragraph{Few-shot test.} $C$ is fixed for each feature set and size on shifted development rooms, with 20 draws of examples that are separate from the 50 test draws. For several sizes it lies at an end of the grid. Features are standardized with the drawn examples only. The size of 300 per class uses every training room and has a single draw.
+
+\paragraph{Details not specified in the first analysis plan.} The corruption level was set to that of \cref{fig:corrupt} before any scoring. The plan ends its list of outcomes with ``a small difference'' or ``undecided''. The split by whether the interval excludes 0 was set in the analysis code before the main test, as were the outcome names for a negative result in the few-shot and corruption tests. The second plan states the complete list.
+
+\paragraph{Grouped intervals.} Rooms with the same seed share some noise streams across the five classes. Resampling groups of five rooms with the same seed gives \FreshMainSeedCi{} for the main test and \SecOwnGapSeedCi{} for the follow-up test (the latter post hoc).
+
+\paragraph{Pilot runs with execution.} A task counts as completed when the correct skill was selected, the robot did not fall, and one of these conditions holds: the ball rolled at least 30~cm after the kick began; the beak came within 3~cm of the toy; the robot turned by at least 60 degrees without touching the wall; it stood for 4~s without touching the second robot; or it walked at least 40~cm on clear floor. The programs locate the ball or toy with the object detector or by color, and they use the robot's position from the simulator, which is not available on a real robot.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{corrupt.pdf}
+\caption{\textbf{Image corruption used in the corruption test.} Gaussian blur with a standard deviation of 2.5 pixels, then the gain of the room, then pixel noise with a standard deviation of 40 gray levels. The generator's own noise is at most 6. The level was fixed on these two simulated images, from the seed range of the shifted development rooms, before any scoring.}
+\label{fig:corrupt}
+\end{figure}
+
+\FloatBarrier
+\raggedbottom
+\section{Additional results}
+\label{app:more}
+
+This appendix gives the detailed pilot, development and tuned-MLP results, and an overview of candidate explanations. Further descriptive analyses are in the repository, including accuracy by class for the linear classifiers, few-shot curves on development rooms, and a ridge regression of object distance, offset and size.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{first.pdf}
+\caption{\textbf{Pilot experiment: \tribe{} features gave the lowest accuracy with the MLP and similar accuracy with kNN.} 500 pilot test rooms, 100 per class. (a) MLP: mean of five seeds, with each seed as a tick. kNN: Wilson 95\% intervals, with eight clips for \tribe{} and random weights and one repeated clip for \vj. Dashed lines: always walking (\FirstWalk\%) and a hand-written heuristic on the output of the robot's object detector (\FirstDetector\%). (b) Paired differences with bootstrap 95\% intervals over rooms. The pilot plan required at least 3 points above both controls.}
+\label{fig:first}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{\textbf{Pilot experiment: skill selection followed by execution.} \LiveRooms{} further rooms, 40 per class, shifted appearance. The MLP rows use the mean output of the five seeds. Some kicks were counted when the ball was already rolling from a bump: scored strictly, the first row has \LiveStrictKicks{} of 40 successful kicks where the count gives \LiveLooseKicks. The same scoring was used for all rows, so tasks with a ball are slightly overcounted.}
+\label{tab:live}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Source of the selection & Correct skill & Task completed \\
+\midrule
+Correct skill given & \LiveToldChose & \LiveToldWorked \\
+\vj, MLP & \LiveVjepaMlpChose & \LiveVjepaMlpWorked \\
+Random weights, MLP & \LiveRandomMlpChose & \LiveRandomMlpWorked \\
+\tribe, MLP & \LiveTribeMlpChose & \LiveTribeMlpWorked \\
+\vj, kNN & \LiveVjepaNearChose & \LiveVjepaNearWorked \\
+Random weights, kNN & \LiveRandomNearChose & \LiveRandomNearWorked \\
+\tribe, kNN & \LiveTribeNearChose & \LiveTribeNearWorked \\
+Always walk & \LiveWalkChose & \LiveWalkWorked \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htb]
+\centering\small
+\caption{\textbf{Development data: accuracy (\%) by classifier.} Linear: Wilson 95\% intervals over 300 rooms; for random weights, the mean and the range over 10 networks. MLP: mean of two seeds on shifted development rooms, with one random network, at the best of four learning rates in each cell except for the pilot configuration, which was not tuned. The best cell of each column (underlined) was then fixed for the main test.}
+\label{tab:probe}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Classifier & \tribe & \vj & Random weights \\
+\midrule
+Linear, training appearance & \LinSameTribe{} [\LinSameTribeCi] & \LinSameVjepa{} [\LinSameVjepaCi] & \LinSameRandom{} (\LinSameRandomRange) \\
+Linear, shifted appearance & \LinShiftTribe{} [\LinShiftTribeCi] & \LinShiftVjepa{} [\LinShiftVjepaCi] & \LinShiftRandom{} (\LinShiftRandomRange) \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{MLP, shifted appearance}}\\
+Pilot configuration & \OrigTribeShift & \OrigVjepaShift & \OrigRandomZeroShift \\
+Standardized, 1,500 steps & \TuneTribeStandardShort & \TuneVjepaStandardShort & \TuneRandomZeroStandardShort \\
+Standardized, up to 30,000 & \TuneTribeStandardLong & \underline{\TuneVjepaStandardLong} & \TuneRandomZeroStandardLong \\
+Whitened, 1,500 steps & \TuneTribeWhiteShort & \TuneVjepaWhiteShort & \underline{\TuneRandomZeroWhiteShort} \\
+Whitened, up to 30,000 & \underline{\TuneTribeWhiteLong} & \TuneVjepaWhiteLong & \TuneRandomZeroWhiteLong \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{pcs.pdf}
+\caption{\textbf{Development data: directions with little variance carry task-relevant information.} Accuracy of the tuned linear classifier when each feature set is reduced to its leading principal components, computed on standardized training rooms. In \tribe{} features 99\% of the variance lies in \RankStdTribeNinetyNine{} directions, yet accuracy keeps rising up to about 128. One random network.}
+\label{fig:pcs}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{depth.pdf}
+\caption{\textbf{Development data: with standardized input, the trained and random networks have similar accuracy after the projection and diverge inside the blocks on shifted appearance.} Tuned linear classifier after the input projection (384 dimensions), after each of the eight blocks and at the output (1,152 dimensions). Gray: mean and range over 10 random networks; on shifted appearance \tribe{} lies near or below the lower edge of that range. Blue line: \vj{} features. With 300 rooms, one standard error is about 1 point in (a) and 2 points in (b).}
+\label{fig:depth}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{\textbf{Effective rank of the three feature sets on 1,500 training rooms.} Random weights: lowest and highest of 10 networks. With $\lambda_k$ the share of variance in direction $k$, sorted from the largest, the stable rank is $1/\lambda_1$, the participation ratio $1/\sum_k\lambda_k^2$ and the entropy rank $\exp(-\sum_k\lambda_k\log\lambda_k)$. RankMe \citep{garrido2023rankme} applies the entropy to normalized singular values, here of centered features.}
+\label{tab:rank}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Raw, centered} & \multicolumn{3}{c}{Standardized} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Measure & TRIBE & \vj & Random & TRIBE & \vj & Random \\
+\midrule
+Stable rank & \RankRawTribeStable & \RankRawVjepaStable & \RankRawRandomStable & \RankStdTribeStable & \RankStdVjepaStable & \RankStdRandomStable \\
+Participation ratio & \RankRawTribePr & \RankRawVjepaPr & \RankRawRandomPr & \RankStdTribePr & \RankStdVjepaPr & \RankStdRandomPr \\
+Entropy rank, variance & \RankRawTribeEntropy & \RankRawVjepaEntropy & \RankRawRandomEntropy & \RankStdTribeEntropy & \RankStdVjepaEntropy & \RankStdRandomEntropy \\
+Directions for 90\% & \RankRawTribeNinety & \RankRawVjepaNinety & \RankRawRandomNinety & \RankStdTribeNinety & \RankStdVjepaNinety & \RankStdRandomNinety \\
+Directions for 99\% & \RankRawTribeNinetyNine & \RankRawVjepaNinetyNine & \RankRawRandomNinetyNine & \RankStdTribeNinetyNine & \RankStdVjepaNinetyNine & \RankStdRandomNinetyNine \\
+RankMe & \RankRawTribeRankMe & \RankRawVjepaRankMe & \RankRawRandomRankMe & \RankStdTribeRankMe & \RankStdVjepaRankMe & \RankStdRandomRankMe \\
+\midrule
+Variance around the mean, \% of squared length & \RankShareTribe & \RankShareVjepa & \RankShareRandom & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htb]
+\centering\small
+\caption{\textbf{Tuned-MLP test: accuracy (\%) on the 1,000 main-test rooms, mean of five seeds.} The best configuration of each feature set was fixed on shifted development rooms. Only the pilot and the selected configurations enter the planned comparison; the other cells are descriptive. Random weights: one network.}
+\label{tab:e2}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& Pilot & \multicolumn{2}{c}{Standardized, steps} & \multicolumn{2}{c}{Whitened, steps} & Selected \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Features & config. & 1,500 & 30,000 & 1,500 & 30,000 & config. \\
+\midrule
+\tribe & \FreshMlpTribeOriginal & \FreshMlpTribeStandardShort & \FreshMlpTribeStandardLong & \FreshMlpTribeWhiteShort & \FreshMlpTribeWhiteLong & \FreshMlpTribeBest \\
+\vj & \FreshMlpVjepaOriginal & \FreshMlpVjepaStandardShort & \FreshMlpVjepaStandardLong & \FreshMlpVjepaWhiteShort & \FreshMlpVjepaWhiteLong & \FreshMlpVjepaBest \\
+Random weights & \FreshMlpRandomZeroOriginal & \FreshMlpRandomZeroStandardShort & \FreshMlpRandomZeroStandardLong & \FreshMlpRandomZeroWhiteShort & \FreshMlpRandomZeroWhiteLong & \FreshMlpRandomZeroBest \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htb]
+\centering\small
+\caption{\textbf{Development data, post hoc: with whitened input the linear classifier shows no gap.} Accuracy (\%) in 5-fold cross-validation on the 1,500 training rooms (CV) and on 300 shifted development rooms. The whitening is computed inside each fold. Random weights: mean and range over 10 networks.}
+\label{tab:whitelinear}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Standardized} & \multicolumn{2}{c}{Whitened} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Features & CV & Shifted development & CV & Shifted development \\
+\midrule
+\tribe & \PostPlainTribeCv & \LinShiftTribe & \PostWhiteTribeCv & \PostWhiteTribeShift \\
+\vj & \PostPlainVjepaCv & \LinShiftVjepa & \PostWhiteVjepaCv & \PostWhiteVjepaShift \\
+Random weights & \PostPlainRandomCv{} (\PostPlainRandomCvRange) & \LinShiftRandom{} (\LinShiftRandomRange) & \PostWhiteRandomCv{} (\PostWhiteRandomCvRange) & \PostWhiteRandomShift{} (\PostWhiteRandomShiftRange) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htb]
+\centering\small
+\caption{\textbf{Candidate explanations for the low pilot accuracy of \tribe{} features,} with the evidence after all tests.}
+\label{tab:explain}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.34\linewidth}X@{}}
+\toprule
+Explanation & Evidence \\
+\midrule
+The classifier, above all the normalization, was poorly suited to these features & Supported on test rooms. Linear classifier: the difference changes from \SecStdGap{} to \SecOwnGap{} points when the normalization is selected per feature set. MLP: \FreshShare{} of the gap remains after tuning, and those \FreshTunedGapSize{} points are unexplained \\\addlinespace[2pt]
+The features are more sensitive to new floors and hues & Not observed with selected normalization: accuracy falls by \SecTribeFall{} points for \tribe{} and \SecVjepaFall{} for \vj{} from cross-validation to the follow-up test. With standardized input \tribe{} falls more \\\addlinespace[2pt]
+The trained blocks make the classes harder to separate linearly & Observed only on development rooms with standardized input and shifted appearance. Not observed at the output with whitened input \\\addlinespace[2pt]
+The single random network of the pilot had a favorable initialization & Not supported: with standardized input all ten random networks are above \tribe{} on the main test, and with selected normalization the difference from their mean is small \\\addlinespace[2pt]
+Input outside the training range (eight identical steps, no sound or text, 16 frames) & Not tested with tuned classifiers \\\addlinespace[2pt]
+Training on brain responses as such & Not tested; requires a network trained on permuted or other targets \\\addlinespace[2pt]
+The reduced model is weaker than the full one & Not tested; the full weights are public \citep{tribefull} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

@@ -1,10 +1,10 @@
 # Do brain-predictive video features help a robot choose what to do?
 
-Code, analysis plans, and stored answers for the study by Vivek Raja P S. Everything here is simulated.
+Code, analysis plans, stored answers and paper source for the study by Vivek Raja P S. Everything here is simulated.
 
 TRIBE v2 is a public model by Meta that predicts human brain responses (fMRI) to video, sound and language. Its reduced version, TRIBE v2 mini, takes in features from the video model V-JEPA 2 and turns them into its own. We ask whether those features help a small simulated biped, MicroDuck, choose one of five skills (kick, pick up, turn, wait, walk) from a 4 s clip recorded by its head camera. Two controls go with it: the V-JEPA 2 features that the model takes in, and the same network with random weights.
 
-**Paper:** in preparation; its source will be added here. **Interactive pilot:** [microduck-brain-lab](https://github.com/Vivek0712/microduck-brain-lab).
+**Paper:** [paper/main.pdf](paper/main.pdf). **Interactive pilot:** [microduck-brain-lab](https://github.com/Vivek0712/microduck-brain-lab).
 
 ## Main results
 
@@ -31,6 +31,7 @@ Percent correct of 1,000 new rooms per test, linear classifier. Differences are 
 | `RULE-2.md` | second analysis plan: follow-up test, as committed before any of its rooms existed |
 | `experiments/` | rooms, features, classifiers, tests and analysis |
 | `results/` | choices, fitted linear classifiers, stored answers for every test room, summaries |
+| `paper/` | LaTeX source, and the scripts that write every number and figure from `results/` |
 | `docs/reproduce.md` | versions, hardware, seeds and all commands |
 | `docs/corrections.md` | what the code settled beyond the analysis plans, corrections, and what was added after a test |
 | `docs/more-results.md` | tables that are not in the paper |
@@ -49,7 +50,7 @@ The two analysis plans are word for word and are not edited. They were not depos
 | corruption test | E4: part of `e1.py`; the `corrupt` answers in `results/e1/test-*.npz` |
 | second analysis plan | `RULE-2.md` |
 | follow-up test with selected normalization | E5: `e5.py`, `results/e5/` |
-| post hoc analysis on whitened features | `posthoc.py`; its output comes with the paper |
+| post hoc analysis on whitened features | `posthoc.py`, `paper/posthoc.json` |
 | main-test rooms, follow-up rooms | parts `test` ("fresh test") and `test2` |
 | random networks | `random0` to `random9`; the pilot and the tuned-MLP test use `random0` only |
 | second robot, clear floor | kinds `duck` and `clear` |
@@ -59,22 +60,27 @@ The two analysis plans are word for word and are not edited. They were not depos
 
 `microduck-brain-lab` has a `RULE-2.md` of its own, about the robot's movement. It is unrelated to the one here.
 
-## Print the results
+## Rebuild the paper from the stored results
 
-This scores nothing. It reads the stored answers and prints every comparison.
+This scores nothing. It needs [Tectonic](https://tectonic-typesetting.github.io), Python 3.12 and a checkout of the pilot repository.
 
 ```sh
 git clone https://github.com/Vivek0712/brain-features-robot
 git clone https://github.com/Vivek0712/microduck-brain-lab
+cd brain-features-robot
+python3.12 -m venv .venv
+.venv/bin/pip install numpy==2.2.6 matplotlib pillow
+BRAIN_LAB="$PWD/../microduck-brain-lab" PY="$PWD/.venv/bin/python" sh paper/make.sh --fresh
 ```
 
-Then follow [docs/reproduce.md](docs/reproduce.md), which has the versions, the commands for this and the commands for a full run.
+Three figures show room pictures, which are not stored here. Without them the committed figures are kept. [docs/reproduce.md](docs/reproduce.md) has the commands for the pictures and for a full run.
 
 ## Licenses
 
 - **Code and text of this repository:** [MIT](LICENSE), Copyright (c) 2026 Vivek Raja P S, unless stated otherwise below.
 - **TRIBE v2 mini:** [CC BY-NC 4.0](https://huggingface.co/facebook/tribev2-mini), so no commercial use. The weights are not copied here. `results/` holds classifiers fitted to its features and answers computed from them; please keep to the same terms when you use those.
 - **V-JEPA 2 ViT-L:** [MIT](https://huggingface.co/facebook/vjepa2-vitl-fpc64-256). The weights are not copied here.
+- **Pictures that show the robot** (`paper/figures/rooms.pdf`, and that figure in `paper/main.pdf`): robot shapes by [Pollen Robotics](https://github.com/pollen-robotics/microduck_rl), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), rendered in simulation with our own shell colors. The pictures are under the same license.
 
 ## Thanks
 
